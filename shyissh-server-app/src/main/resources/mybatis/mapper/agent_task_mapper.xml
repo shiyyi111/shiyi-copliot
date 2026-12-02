@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shiyi.infrastructure.dao.IAgentTaskDao">
+
+    <resultMap id="BaseResultMap" type="com.shiyi.infrastructure.dao.po.AgentTaskPO">
+        <id column="id" property="id"/>
+        <result column="session_id" property="sessionId"/>
+        <result column="user_id" property="userId"/>
+        <result column="input" property="input"/>
+        <result column="terminal_session_id" property="terminalSessionId"/>
+        <result column="agent_name" property="agentName"/>
+        <result column="contract_json" property="contractJson"/>
+        <result column="action" property="action"/>
+        <result column="target" property="target"/>
+        <result column="risk" property="risk"/>
+        <result column="status" property="status"/>
+        <result column="diagnosis" property="diagnosis"/>
+        <result column="change_id" property="changeId"/>
+        <result column="report_id" property="reportId"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="columns">
+        id, session_id, user_id, input, terminal_session_id, agent_name,
+        contract_json, action, target, risk, status,
+        diagnosis, change_id, report_id, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.shiyi.infrastructure.dao.po.AgentTaskPO">
+        INSERT INTO agent_task
+            (id, session_id, user_id, input, terminal_session_id, agent_name,
+             contract_json, action, target, risk, status,
+             diagnosis, change_id, report_id, created_at, updated_at)
+        VALUES
+            (#{id}, #{sessionId}, #{userId}, #{input}, #{terminalSessionId}, #{agentName},
+             #{contractJson}, #{action}, #{target}, #{risk}, #{status},
+             #{diagnosis}, #{changeId}, #{reportId}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <select id="queryById" resultMap="BaseResultMap">
+        SELECT <include refid="columns"/>
+        FROM agent_task
+        WHERE id = #{id}
+    </select>
+
+    <select id="countActiveBySession" resultType="int">
+        SELECT COUNT(1)
+        FROM agent_task
+        WHERE session_id = #{sessionId}
+          AND status NOT IN ('COMPLETED', 'ROLLED_BACK', 'CANCELLED')
+    </select>
+
+    <update id="updateStatus">
+        UPDATE agent_task
+        SET status = #{toStatus},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND status = #{fromStatus}
+    </update>
+
+    <update id="updateResult">
+        UPDATE agent_task
+        SET diagnosis = #{diagnosis},
+            change_id = #{changeId},
+            report_id = #{reportId},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateContract">
+        UPDATE agent_task
+        SET contract_json = #{contractJson},
+            action = #{action},
+            target = #{target},
+            risk = #{risk},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+
+</mapper>

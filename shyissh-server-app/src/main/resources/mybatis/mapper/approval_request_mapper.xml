@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shiyi.infrastructure.dao.IApprovalRequestDao">
+
+    <resultMap id="BaseResultMap" type="com.shiyi.infrastructure.dao.po.ApprovalRequestPO">
+        <id column="id" property="id"/>
+        <result column="task_id" property="taskId"/>
+        <result column="change_id" property="changeId"/>
+        <result column="user_id" property="userId"/>
+        <result column="plan_hash" property="planHash"/>
+        <result column="status" property="status"/>
+        <result column="decision" property="decision"/>
+        <result column="expires_at" property="expiresAt"/>
+        <result column="decided_at" property="decidedAt"/>
+        <result column="decided_by" property="decidedBy"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="columns">
+        id, task_id, change_id, user_id, plan_hash, status, decision,
+        expires_at, decided_at, decided_by, created_at
+    </sql>
+
+    <insert id="insert" parameterType="com.shiyi.infrastructure.dao.po.ApprovalRequestPO">
+        INSERT INTO approval_request
+            (id, task_id, change_id, user_id, plan_hash, status, decision,
+             expires_at, decided_at, decided_by, created_at)
+        VALUES
+            (#{id}, #{taskId}, #{changeId}, #{userId}, #{planHash}, #{status}, #{decision},
+             #{expiresAt}, #{decidedAt}, #{decidedBy}, #{createdAt})
+    </insert>
+
+    <select id="queryById" resultMap="BaseResultMap">
+        SELECT <include refid="columns"/>
+        FROM approval_request
+        WHERE id = #{id}
+    </select>
+
+    <update id="updateDecision">
+        UPDATE approval_request
+        SET status = #{status},
+            decision = #{decision},
+            plan_hash = #{planHash},
+            decided_at = #{decidedAt},
+            decided_by = #{decidedBy}
+        WHERE id = #{id}
+          AND status = 'PENDING'
+          AND (expires_at IS NULL OR expires_at &gt; NOW())
+    </update>
+
+    <update id="markExpired">
+        UPDATE approval_request
+        SET status = 'EXPIRED'
+        WHERE id = #{id}
+          AND status = 'PENDING'
+    </update>
+
+    <select id="countAllowedByTask" resultType="int">
+        SELECT COUNT(1)
+        FROM approval_request
+        WHERE task_id = #{taskId}
+          AND status = 'APPROVED'
+          AND decision = 'ALLOW_SESSION'
+    </select>
+
+    <select id="countAllowedBySession" resultType="int">
+        SELECT COUNT(1)
+        FROM approval_request a
+        JOIN agent_task t ON a.task_id = t.id
+        WHERE t.session_id = #{sessionId}
+          AND a.status = 'APPROVED'
+          AND a.decision = 'ALLOW_SESSION'
+    </select>
+
+</mapper>

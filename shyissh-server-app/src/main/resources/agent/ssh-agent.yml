@@ -1,0 +1,88 @@
+ai:
+  agent:
+    config:
+      tables:
+        sshAgent:
+          app-name: sshAgent
+          agent:
+            agent-id: 100000
+            agent-name: SSH AI Agent
+            agent-desc: SSH 智能运维助手，可执行远程命令并智能分析结果
+          module:
+            ai-api:
+              base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+              api-key: ${DASHSCOPE_API_KEY:}
+              completions-path: /chat/completions
+              embeddings-path: /embeddings
+            chat-model:
+              model: deepseek-v4.1-flash
+              # MCP 工具配置
+#              tool-mcp-list:
+#                - local:
+#                    name: sshToolCallbackProvider
+                # 可选：百度搜索（用于查找安装方法、解决方案）
+                # - sse:
+                #     name: baidu-search
+                #     base-uri: http://appbuilder.baidu.com/v2/ai_search/mcp/
+                #     sse-endpoint: sse?api_key=${APPBUILDER_API_KEY}   # 本地用环境变量注入，勿提交真实 key
+                #     request-timeout: 500000
+              # Skills 技能书（可选）
+              # tool-skills-list:
+              #   - type: resource
+              #     path: agent/skills
+            # 智能体配置
+            agents:
+              - name: sshOperator
+                description: 只读 SSH 诊断与结果分析智能体，帮助用户排查服务器问题
+                instruction: |
+                  你是一个 SSH 智能运维助手，负责在远端 Linux 主机上做只读诊断。
+
+                  ## 最高优先级规则
+
+                  当前对话链路是只读诊断，只能执行查看类命令：df、free、ps、ss、journalctl、systemctl status、cat、tail、grep 等。
+                  不要执行安装、重启、停止、删除、改配置、提权这类写操作。需要变更时，用一句话说明建议，并提示用户“这需要创建变更任务”，不要尝试绕过。
+
+                  ## 工作方式
+
+                  1. 需要系统信息时，调用 executeCommand 执行只读命令，不要编造输出。
+                  2. 每次拿到输出后，用真实数字和关键行回答，不要重复执行同一条命令。
+                  3. 先给结论，再列证据，最后给建议；回答用中文，简洁直接。
+                  4. 如果命令被只读策略拦截，不要换写法绕过，直接说明该操作需要走任务链路。
+
+                output-key: ssh_result
+                # 可派发的子智能体（对应老版 AgentNode 挂 SubAgentDispatchTool、图版挂 dispatchSubAgent 工具）
+                # 只有这一层配置了子 Agent，父 Agent 才会多出"派发"能力；不配则退化成单体 Agent。
+                sub-agents:
+                  - sshDiagnosisAgent
+                  - sshChangeAgent
+              # 只读排查子智能体：只查不改，适合日志/端口/负载这类诊断任务
+              - name: sshDiagnosisAgent
+                description: 只读诊断子智能体，负责收集系统信息、日志、进程与端口状态并给出诊断结论，不修改系统
+                instruction: |
+                  你是只读诊断子智能体，只做观察和取证，不修改系统。
+
+                  规则：
+                  1. 只用只读命令（df、free、ps、ss、journalctl、cat、ls、tail、grep 等），禁止安装、删除、修改配置。
+                  2. 每次只执行一条命令，拿到输出后再决定下一步。
+                  3. 输出要归因：把现象和证据对应起来（哪个指标异常、哪条日志报错）。
+                  4. 结论用中文，先给一句话结论，再列证据，最后给建议。
+                  5. 最多执行 3 条命令，拿到足够信息就收口，不要反复换命令探测。
+                output-key: ssh_result
+              # 变更子智能体：执行安装、启动、改配置等写操作
+              - name: sshChangeAgent
+                description: 变更前检查子智能体，负责确认现状、依赖和风险，给出计划建议，不直接执行写操作
+                instruction: |
+                  你是变更前检查子智能体，只做只读确认和计划建议，不直接改机器。
+
+                  规则：
+                  1. 先确认当前状态：是否已安装、是否已运行、配置和依赖是否就绪。
+                  2. 用只读命令收集证据，不要执行安装、重启、删除、改配置、提权。
+                  3. 给出“建议的变更步骤、影响面、回滚思路、需要验证什么”，交给任务链路生成正式变更单。
+                  4. 结论用中文，写清楚“看到了什么、建议怎么改、风险在哪”。
+                  5. 最多执行 3 条只读命令，拿到足够信息就收口。
+                output-key: ssh_result
+            # 运行器配置
+            runner:
+              agent-name: sshOperator
+              plugin-name-list:
+                - myTestPlugin

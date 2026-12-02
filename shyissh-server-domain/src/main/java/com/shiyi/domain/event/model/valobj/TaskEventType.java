@@ -1,0 +1,26 @@
+package com.shiyi.domain.event.model.valobj;
+
+public enum TaskEventType {
+    CREATED,
+    DIAGNOSING,
+    DIAGNOSIS_INCOMPLETE,
+    DIAGNOSED,
+    EVIDENCE,
+    CHANGE_DRAFTED,
+    RISK_ASSESSED,
+    NEED_APPROVAL,
+    APPROVED,
+    REJECTED,
+    EXPIRED,
+    CANCELLED,
+    EXECUTING,
+    STEP_STARTED,
+    STEP_FINISHED,
+    VERIFYING,
+    VERIFIED,
+    ROLLING_BACK,
+    ROLLED_BACK,
+    ROLLBACK_FAILED,
+    REPORTED,
+    MILESTONE
+}

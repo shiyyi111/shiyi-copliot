@@ -46,13 +46,16 @@ echo '/swapfile none swap sw 0 0' >> /etc/fstab
 在项目根目录（有 `pom.xml` 的那层）执行：
 
 ```bash
-mvn -o -B -DskipTests -pl shyissh-server-app -am package
+mvn -o -B -Dmaven.test.skip=true -pl shyissh-server-app -am package
 ```
 
-产物在 `shiyissh-server-app/target/shyissh-server-app-1.0.jar`（版本号以实际为准），改名为 Dockerfile 约定的名字：
+> 必须用 `-Dmaven.test.skip=true`，**不要用 `-DskipTests`**：本仓库的 `SshSessionPortManualTest` 会尝试连真实 SSH 主机，跑起来会长时间卡住（表现为打包十几分钟不结束）。
+
+产物固定为 `shyissh-server-app/target/shyissh-server-app.jar`（pom 里 `finalName=shyissh-server-app`），拷到部署目录：
 
 ```bash
-cp shyissh-server-app/target/shyissh-server-app-*.jar docs/dev-ops/deploy-server/app/shyissh-server-app.jar
+mkdir -p docs/dev-ops/deploy-server/app
+cp shyissh-server-app/target/shyissh-server-app.jar docs/dev-ops/deploy-server/app/shyissh-server-app.jar
 ```
 
 > 服务器上不需要装 JDK/Maven，镜像里只有 JRE。

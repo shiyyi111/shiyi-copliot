@@ -104,6 +104,8 @@ services:
       APP_CRYPTO_KEY: ${APP_CRYPTO_KEY}
     volumes:
       - app-log:/data/log
+      # 静态知识库（md）：应用启动时从这里切段并写入 Qdrant
+      - ./knowledge-base:/app/docs/knowledge-base:ro
     mem_limit: 640m
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8091' || exit 1"]
@@ -127,6 +129,8 @@ services:
       # 所以挂 templates 而不是直接挂 conf.d（否则 ${APP_API_KEY} 不会被替换）
       - ./nginx/templates:/etc/nginx/templates:ro
       - ./nginx/certs:/etc/nginx/certs:ro
+      # 前端构建产物（client/dist）
+      - ./html:/usr/share/nginx/html:ro
     environment:
       APP_API_KEY: ${APP_API_KEY}
     mem_limit: 64m

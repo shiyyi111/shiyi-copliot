@@ -6,7 +6,7 @@ ENV TZ=Asia/Shanghai \
 
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone \
     && addgroup -S shyissh && adduser -S -G shyissh shyissh \
-    && mkdir -p /data/log && chown -R shyissh:shyissh /data
+    && mkdir -p /app/data/log /data/log && chown -R shyissh:shyissh /app /data
 
 # 先把 jar 构建好再拷进来（服务器上不装 Maven）：
 #   本地：mvn -o -B -pl shyissh-server-app -am package -DskipTests

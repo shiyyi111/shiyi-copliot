@@ -60,6 +60,22 @@ cp shyissh-server-app/target/shyissh-server-app.jar docs/dev-ops/deploy-server/a
 
 > 服务器上不需要装 JDK/Maven，镜像里只有 JRE。
 
+### 1.3 前端产物与知识库
+
+nginx 直出前端静态文件，容器挂载两个目录，两个都必须存在：
+
+```bash
+# 前端：在 client 目录构建，把 dist 拷成 deploy-server/html
+cd client && npm ci && npm run build && cd ..
+rm -rf docs/dev-ops/deploy-server/html
+cp -r client/dist docs/dev-ops/deploy-server/html
+
+# 知识库：静态 md 必须一起上传，否则启动时切出 0 段
+cp -r docs/knowledge-base docs/dev-ops/deploy-server/knowledge-base
+```
+
+`html/assets/` 是带 hash 的构建产物，不需要入 git；`knowledge-base/` 是运行数据，建议入 git。
+
 ---
 
 ## 2. 上传

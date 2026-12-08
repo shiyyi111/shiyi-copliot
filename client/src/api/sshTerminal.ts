@@ -28,31 +28,35 @@ export function openTerminal(
   connectionId: string,
   cols: number,
   rows: number,
+  userId = 'default',
 ): Promise<ApiResponse<TerminalOpenResult>> {
-  return post<TerminalOpenResult>(`${BASE}/open`, { connectionId, cols, rows })
+  return post<TerminalOpenResult>(`${BASE}/open`, { connectionId, cols, rows, userId })
 }
 
 /** 执行一条命令（一次性拿输出，不用于交互式终端） */
 export function execCommand(
   sessionId: string,
   command: string,
+  userId = 'default',
 ): Promise<ApiResponse<TerminalExecResult>> {
-  return post<TerminalExecResult>(`${BASE}/exec`, { sessionId, command })
+  return post<TerminalExecResult>(`${BASE}/exec`, { sessionId, command, userId })
 }
 
 /** 写入原始输入（按键、粘贴） */
 export function writeToTerminal(
   sessionId: string,
   input: string,
+  userId = 'default',
 ): Promise<ApiResponse<void>> {
-  return post<void>(`${BASE}/write`, { sessionId, input })
+  return post<void>(`${BASE}/write`, { sessionId, input, userId })
 }
 
 /** 读取终端当前输出（取走缓冲区） */
 export function readFromTerminal(
   sessionId: string,
+  userId = 'default',
 ): Promise<ApiResponse<TerminalReadResult>> {
-  return get<TerminalReadResult>(`${BASE}/read`, { sessionId })
+  return get<TerminalReadResult>(`${BASE}/read`, { sessionId, userId })
 }
 
 /** 调整终端窗口大小 */
@@ -65,6 +69,6 @@ export function resizeTerminal(
 }
 
 /** 关闭终端会话 */
-export function closeTerminal(sessionId: string): Promise<ApiResponse<void>> {
-  return post<void>(`${BASE}/close`, undefined, { sessionId })
+export function closeTerminal(sessionId: string, userId = 'default'): Promise<ApiResponse<void>> {
+  return post<void>(`${BASE}/close`, undefined, { sessionId, userId })
 }

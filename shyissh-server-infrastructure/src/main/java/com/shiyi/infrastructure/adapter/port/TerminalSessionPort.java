@@ -239,14 +239,15 @@ public class TerminalSessionPort implements ITerminalSessionPort {
             // 3. 等待输出稳定（使用 wait/notifyAll 机制）
             long deadline = System.currentTimeMillis() + timeoutMs;
             int stableCount = 0;
-            final int STABLE_THRESHOLD = 3; // 连续 3 次无新数据认为输出完成
+            int lastLength = -1; // 上一轮缓冲区长度：长度不再变化才算"稳定"
+            final int STABLE_THRESHOLD = 3; // 连续 3 次无新增数据认为输出完成
             final long POLL_INTERVAL = 100; // 轮询间隔 ms
 
             while (System.currentTimeMillis() < deadline) {
                 synchronized (aiBuffer) {
-                    // 等待数据到达或超时
+                    // 等待新数据到达或轮询间隔到点
                     long waitMs = Math.min(POLL_INTERVAL, deadline - System.currentTimeMillis());
-                    if (waitMs > 0 && aiBuffer.length() == 0) {
+                    if (waitMs > 0) {
                         try {
                             aiBuffer.wait(waitMs);
                         } catch (InterruptedException e) {
@@ -254,20 +255,24 @@ public class TerminalSessionPort implements ITerminalSessionPort {
                             break;
                         }
                     }
+                }
 
-                    if (aiBuffer.length() > 0) {
-                        stableCount = 0; // 有新数据，重置稳定计数
-                    } else {
-                        stableCount++;
-                    }
+                String output;
+                synchronized (aiBuffer) {
+                    output = aiBuffer.toString();
+                }
+                // 关键：用"长度是否增长"判断有没有新数据。
+                // 旧写法按 buffer 是否为空判断，只要输出过一次就永远非空，稳定计数永远是 0，
+                // 结果只能干等到超时（30s），所有没被 prompt 标记命中的命令都被拖慢。
+                if (output.length() > lastLength) {
+                    lastLength = output.length();
+                    stableCount = 0;
+                } else {
+                    stableCount++;
                 }
 
                 // 检查是否输出稳定
                 if (stableCount >= STABLE_THRESHOLD) {
-                    String output;
-                    synchronized (aiBuffer) {
-                        output = aiBuffer.toString();
-                    }
                     if (output.length() > 0 && containsPrompt(output)) {
                         log.info("[executeCommandAndWait] 输出稳定(检测到prompt) sessionId={} outputLength={}",
                                 sessionId, output.length());

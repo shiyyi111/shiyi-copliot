@@ -114,6 +114,9 @@ services:
       retries: 5
       start_period: 90s
     networks: [shyissh]
+    # 演示机：容器内用 host.docker.internal 访问宿主机 SSH（127.0.0.1 只会落到容器自己）
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   nginx:
     image: nginx:1.27-alpine

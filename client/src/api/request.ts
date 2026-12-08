@@ -14,8 +14,16 @@ export interface ApiResponse<T = unknown> {
   data: T | null
 }
 
-/** 默认服务端地址 */
-const DEFAULT_SERVER_URL = 'http://localhost:8091'
+/** 默认服务端地址
+ * - 浏览器部署（http/https）：同源，走 nginx 反代 /api
+ * - 桌面端（tauri/file）：直连本机 8091
+ * - 可用 VITE_SERVER_URL 构建期覆盖
+ */
+const DEFAULT_SERVER_URL =
+  (import.meta.env.VITE_SERVER_URL as string | undefined) ||
+  (typeof window !== 'undefined' && /^https?:$/.test(window.location.protocol)
+    ? window.location.origin
+    : 'http://localhost:8091')
 
 /**
  * 服务端基础地址

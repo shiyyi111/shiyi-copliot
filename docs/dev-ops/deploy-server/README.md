@@ -133,7 +133,7 @@ docker compose logs -f app     # 看启动日志，Ctrl+C 退出
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/          # 期望 200
 docker compose ps
 
-# 2) 鉴权生效（不带 key 应 401）
+# 2) 鉴权由 nginx 注入 X-Api-Key，所以不带 key 也应返回 200（非 401）
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/api/agent/check
 
 # 3) SSE 对话（带 key）
@@ -144,6 +144,12 @@ curl -N -X POST http://127.0.0.1/api/agent/graph/chat_stream \
 
 4) 浏览器打开 `http://120.26.27.57/`，客户端里先在设置填 API Key，再「新建连接」：
 主机 `127.0.0.1`、端口 `22`、用户名 `root`、认证用密码或私钥 → 保存后即可对话。
+
+> **给外部测试者用**：nginx 已经统一注入 `X-Api-Key`（`nginx/templates/default.conf.template`），
+> 测试者**不需要在设置里填任何 key**，打开页面直接对话即可。限流为单 IP 30 次/分钟、突发 20。
+>
+> 这意味着拿到链接的人都能用这台机器上的 root 身份执行命令。只给可信的人看；
+> 若要真正公开，务必先按「9. 安全提醒」做隔离（非 root 连接、只读挂载、每日重置）。
 
 ---
 

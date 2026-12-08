@@ -1,5 +1,8 @@
 # nginx 反代：对外只暴露 80（配了证书再开 443）
 # 关键点：SSE 必须关 buffering，否则前端收不到流式事件
+# 限流：按 IP 限制 /api/ 的请求频率，防止演示实例被刷
+limit_req_zone $binary_remote_addr zone=copilot_api:10m rate=30r/m;
+
 server {
     listen 80;
     server_name _;
@@ -20,6 +23,8 @@ server {
         # 接口鉴权由 nginx 统一注入，浏览器/客户端不用自己带 key
         # （想收紧就删掉这行 + 在下面加 auth_basic）
         proxy_set_header X-Api-Key "${APP_API_KEY}";
+        # 限流：单 IP 30 次/分钟，突发 20；SSE 是长连接只算 1 次
+        limit_req zone=copilot_api burst=20 nodelay;
 
         # ---- SSE 三件套 ----
         proxy_buffering off;
